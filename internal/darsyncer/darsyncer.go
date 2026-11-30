@@ -168,8 +168,6 @@ func (s *Service) runSync(ctx context.Context) error {
 		return err
 	}
 
-	s.Ready.Store(true)
-
 	if s.VetDars {
 		idResponse, err := topologyv30.NewIdentityInitializationServiceClient(conn).GetId(ctx, &topologyv30.GetIdRequest{})
 		if err != nil {
@@ -181,6 +179,8 @@ func (s *Service) runSync(ctx context.Context) error {
 			slog.ErrorContext(ctx, "failed to sync vets", slog.Any("err", err))
 			return err
 		}
+	} else {
+		s.Ready.Store(true)
 	}
 
 	healthCheck := grpc_health_v1.NewHealthClient(conn)

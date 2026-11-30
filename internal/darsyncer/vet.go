@@ -38,6 +38,8 @@ func (s *Service) syncVets(ctx context.Context, conn *grpc.ClientConn, participa
 
 		if err := s.vet(ctx, conn, participantId); err != nil {
 			slog.ErrorContext(ctx, "failed to vet", slog.Any("err", err))
+		} else {
+			s.Ready.Store(true)
 		}
 
 		select {
