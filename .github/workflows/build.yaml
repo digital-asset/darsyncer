@@ -150,7 +150,6 @@ jobs:
           else
             gh release create "$VERSION" \
               --verify-tag \
-              --fail-on-no-commits \
               --title "$VERSION" \
               --generate-notes \
               --draft
