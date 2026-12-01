@@ -21,16 +21,20 @@ defaults:
   run:
     shell: bash -euo pipefail -c "source nix.source && export PATH=$GITHUB_WORKSPACE/bin:$PATH && exec bash {0}"
 
-permissions:
-  contents: read
-  id-token: write
+
 
 jobs:
   build:
+    permissions:
+      contents: read
+      id-token: write
     runs-on: digital-asset-darsyncer
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+        with:
+          persist-credentials: "false"
 
       - uses: ./.github/actions/nix
 
@@ -80,11 +84,14 @@ jobs:
       contents: write
       id-token: write
     needs: [build]
-    if: github.ref == 'refs/heads/main'
+#    if: github.ref == 'refs/heads/main'
     runs-on: digital-asset-darsyncer
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+        with:
+          persist-credentials: "false"
 
       - uses: ./.github/actions/nix
       - name: Authenticate to Google Cloud
@@ -118,18 +125,17 @@ jobs:
         run: |
           source nix.source
           gcloud beta auth configure-docker "europe-docker.pkg.dev"
-#          ./scripts/gha/release.sh
+          ./scripts/gha/release.sh
 
       - name: Create and push git tag
         env:
           VERSION: ${{ steps.version.outputs.RELEASE_VERSION }}
         run: |
-          existing="$(git ls-remote --tags --refs origin "refs/tags/$VERSION")"
+          existing="$(git ls-remote --tags --refs origin "refs/tags/v$VERSION")"
           if [[ -n "$existing" ]]; then
             echo "Tag $VERSION already exists; skipping."
           else
-#            git tag "$VERSION" HEAD
-#            git push origin "refs/tags/$VERSION"
+            echo "$VERSION and refs/tags/$VERSION"
           fi
 
       - name: Create GitHub release
@@ -138,7 +144,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ steps.version.outputs.RELEASE_VERSION }}
         run: |
-          tags="$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name')"
+          tags="$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name | ltrimstr("v")')"
           if grep -Fxq -- "$VERSION" <<< "$tags"; then
             echo "Release $VERSION already exists; skipping."
           else
@@ -146,6 +152,5 @@ jobs:
               --verify-tag \
               --fail-on-no-commits \
               --title "$VERSION" \
-              --generate-notes \
-              --draft
+              --generate-notes
           fi

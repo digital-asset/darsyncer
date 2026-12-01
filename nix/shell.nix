@@ -5,6 +5,7 @@ let
     crane
     gcrane
     gh
+    ghalint
     gitMinimal
     go
     ko
