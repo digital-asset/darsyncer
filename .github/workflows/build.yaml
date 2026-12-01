@@ -21,6 +21,10 @@ defaults:
   run:
     shell: bash -euo pipefail -c "source nix.source && export PATH=$GITHUB_WORKSPACE/bin:$PATH && exec bash {0}"
 
+permissions:
+  contents: read
+  id-token: write
+
 jobs:
   build:
     runs-on: digital-asset-darsyncer
