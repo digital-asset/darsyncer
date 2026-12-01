@@ -32,7 +32,7 @@ env:
 
 jobs:
   scan:
-    runs-on: digital-asset-darsyncer
+    runs-on: 0.30usd-04cpu-015gb-beta
     permissions:
       contents: write
       pull-requests: write    
