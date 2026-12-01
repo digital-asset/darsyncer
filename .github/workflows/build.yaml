@@ -118,18 +118,18 @@ jobs:
         run: |
           source nix.source
           gcloud beta auth configure-docker "europe-docker.pkg.dev"
-          ./scripts/gha/release.sh
+#          ./scripts/gha/release.sh
 
       - name: Create and push git tag
         env:
           VERSION: ${{ steps.version.outputs.RELEASE_VERSION }}
         run: |
-          existing="$(git ls-remote --tags --refs origin "refs/tags/v$VERSION")"
+          existing="$(git ls-remote --tags --refs origin "refs/tags/$VERSION")"
           if [[ -n "$existing" ]]; then
             echo "Tag $VERSION already exists; skipping."
           else
-            git tag "$VERSION" HEAD
-            git push origin "refs/tags/$VERSION"
+#            git tag "$VERSION" HEAD
+#            git push origin "refs/tags/$VERSION"
           fi
 
       - name: Create GitHub release
@@ -138,7 +138,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ steps.version.outputs.RELEASE_VERSION }}
         run: |
-          tags="$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name | ltrimstr("v")')"
+          tags="$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name')"
           if grep -Fxq -- "$VERSION" <<< "$tags"; then
             echo "Release $VERSION already exists; skipping."
           else
@@ -146,5 +146,6 @@ jobs:
               --verify-tag \
               --fail-on-no-commits \
               --title "$VERSION" \
-              --generate-notes
+              --generate-notes \
+              --draft
           fi
