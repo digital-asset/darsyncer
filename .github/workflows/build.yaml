@@ -138,13 +138,12 @@ jobs:
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ steps.version.outputs.RELEASE_VERSION }}
         run: |
-          tags="$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name | ltrimstr("v")')"
+          tags="$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name')"
           if grep -Fxq -- "$VERSION" <<< "$tags"; then
             echo "Release $VERSION already exists; skipping."
           else
             gh release create "$VERSION" \
               --verify-tag \
-              --fail-on-no-commits \
               --title "$VERSION" \
               --generate-notes
           fi
