@@ -21,20 +21,12 @@ defaults:
   run:
     shell: bash -euo pipefail -c "source nix.source && export PATH=$GITHUB_WORKSPACE/bin:$PATH && exec bash {0}"
 
-
-
 jobs:
   build:
-    permissions:
-      contents: read
-      id-token: write
     runs-on: digital-asset-darsyncer
-    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
-        with:
-          persist-credentials: "false"
 
       - uses: ./.github/actions/nix
 
@@ -84,14 +76,11 @@ jobs:
       contents: write
       id-token: write
     needs: [build]
-#    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: digital-asset-darsyncer
-    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
-        with:
-          persist-credentials: "false"
 
       - uses: ./.github/actions/nix
       - name: Authenticate to Google Cloud
@@ -135,7 +124,8 @@ jobs:
           if [[ -n "$existing" ]]; then
             echo "Tag $VERSION already exists; skipping."
           else
-            echo "$VERSION and refs/tags/$VERSION"
+            git tag "$VERSION" HEAD
+            git push origin "refs/tags/$VERSION"
           fi
 
       - name: Create GitHub release
@@ -151,6 +141,5 @@ jobs:
             gh release create "$VERSION" \
               --verify-tag \
               --title "$VERSION" \
-              --generate-notes \
-              --draft
+              --generate-notes
           fi

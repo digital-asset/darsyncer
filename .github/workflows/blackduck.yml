@@ -33,7 +33,6 @@ env:
 jobs:
   scan:
     runs-on: digital-asset-darsyncer
-    timeout-minutes: 30
     permissions:
       contents: write
       pull-requests: write    
@@ -42,7 +41,6 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ secrets.AUTO_REBASE_PAT }}
-          persist-credentials: "false"
       - uses: ./.github/actions/nix
       - name: Build and Test Go Project
         run: |
