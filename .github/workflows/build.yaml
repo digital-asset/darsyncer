@@ -15,7 +15,11 @@
 name: build
 
 on:
-  - push
+  push:
+  # Plain `pull_request` (no secrets, read-only token) so untrusted fork code
+  # never runs with credentials. Maintainer approval is provided by the repo
+  # setting Actions -> General -> "Require approval for all outside collaborators".
+  pull_request:
 
 defaults:
   run:
@@ -25,8 +29,15 @@ permissions:
   contents: read
   id-token: write
 
+env:
+  # Fork PRs get no OIDC token / secrets: build only, never push images.
+  IS_FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+
 jobs:
   build:
+    # Same-repo PRs are already covered by the push trigger; only run
+    # pull_request for forks to avoid duplicate runs.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: 0.30usd-04cpu-015gb-beta
     steps:
       - name: Checkout repository
@@ -36,6 +47,7 @@ jobs:
 
       - name: Authenticate to Google Cloud
         id: auth
+        if: env.IS_FORK_PR != 'true'
         # https://github.com/google-github-actions/auth/tree/v3
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
         with:
@@ -44,6 +56,7 @@ jobs:
           service_account: gh-da-darsyncer@da-images.iam.gserviceaccount.com
 
       - name: Login to GAR
+        if: env.IS_FORK_PR != 'true'
         # https://github.com/docker/login-action/tree/v4
         uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6
         with:
