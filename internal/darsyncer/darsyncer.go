@@ -28,7 +28,6 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/keepalive"
-	"google.golang.org/grpc/metadata"
 )
 
 type Service struct {
@@ -110,34 +109,42 @@ func (s *Service) check(ctx context.Context) error {
 	return errors.New(errMsg)
 }
 
-func (s *Service) connect(ctx context.Context) (*grpc.ClientConn, error) {
-	if s.TokenSource != nil {
-		token, err := (*s.TokenSource).Token()
-		if err != nil {
-			slog.ErrorContext(ctx, "failed to fetch token", slog.Any("err", err))
-			return nil, err
-		}
+// tokenCredentials adds a token from the token source to every call on the connection.
+type tokenCredentials struct {
+	source oauth2.TokenSource
+}
 
-		// add token to context
-		md := metadata.Pairs("authorization", "Bearer "+token.AccessToken)
-		ctx = metadata.NewOutgoingContext(ctx, md)
-
-		slog.InfoContext(ctx, "token added to context")
+func (c tokenCredentials) GetRequestMetadata(context.Context, ...string) (map[string]string, error) {
+	token, err := c.source.Token()
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch token: %w", err)
 	}
+	return map[string]string{"authorization": token.Type() + " " + token.AccessToken}, nil
+}
 
+// RequireTransportSecurity is false because the default policy falls back to plaintext.
+func (tokenCredentials) RequireTransportSecurity() bool { return false }
+
+func (s *Service) connect(ctx context.Context) (*grpc.ClientConn, error) {
 	transportCreds, err := getTlsCredentials(ctx, s.Endpoint, s.TransportSecurityPolicy)
 	if err != nil {
 		slog.ErrorContext(ctx, "failed to connect", slog.Any("err", err))
 		return nil, err
 	}
 
-	conn, err := grpc.NewClient(s.Endpoint,
+	opts := []grpc.DialOption{
 		grpc.WithTransportCredentials(transportCreds),
 		// we rely on connection liveness to avoid having to spam the ledger repeatedly for package status
 		// under the assumption that once a ledger has packages uploaded to it, they will never be removed,
 		// BUT if the admin ledger is restarted, there's a chance that it's actually a completely new ledger
 		// so packages might need to be uploaded
-		grpc.WithKeepaliveParams(keepalive.ClientParameters{PermitWithoutStream: true}))
+		grpc.WithKeepaliveParams(keepalive.ClientParameters{PermitWithoutStream: true}),
+	}
+	if s.TokenSource != nil {
+		opts = append(opts, grpc.WithPerRPCCredentials(tokenCredentials{source: *s.TokenSource}))
+	}
+
+	conn, err := grpc.NewClient(s.Endpoint, opts...)
 	if err != nil {
 		slog.ErrorContext(ctx, "failed to connect", slog.Any("err", err))
 		return nil, err
