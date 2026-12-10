@@ -32,7 +32,7 @@ jobs:
     steps:
       - name: "CLA Assistant"
         if: (github.event.comment.body == 'recheck' || github.event.comment.body == 'I have hereby read the Digital Asset CLA and agree to its terms') || github.event_name == 'pull_request_target'
-        uses: digital-asset/cla-action@7c391fca0adf0c78ec1fbac347c4101ae7c2bc9f  # v0.0.2
+        uses: digital-asset/cla-action@7c391fca0adf0c78ec1fbac347c4101ae7c2bc9f  #v0.0.2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # the below token should have repo scope and must be manually added by you in the repository's secret
