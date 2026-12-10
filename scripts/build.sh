@@ -44,6 +44,18 @@ else
     params+=(--image-annotation=org.opencontainers.image.source=$(sed -E "s/^git@(.*)\:(.*).git/https:\/\/\1\/\2/g" <<< "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"))
     params+=(--image-annotation=org.opencontainers.image.url=$(sed -E "s/^git@(.*)\:(.*).git/https:\/\/\1\/\2/g" <<< "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"))
     params+=(--image-annotation=org.opencontainers.image.revision="$GITHUB_SHA")
+    # Fork PRs have no registry credentials: build (and validate) without pushing.
+    # IS_FORK_PR can be set explicitly; otherwise detect it from the GHA event payload.
+    is_fork_pr="${IS_FORK_PR:-}"
+    if [ -z "${is_fork_pr}" ] && [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ] && [ -f "${GITHUB_EVENT_PATH:-}" ]; then
+        head_repo="$(jq -r '.pull_request.head.repo.full_name // empty' "${GITHUB_EVENT_PATH}")"
+        if [ -n "${head_repo}" ] && [ "${head_repo}" != "${GITHUB_REPOSITORY}" ]; then
+            is_fork_pr=true
+        fi
+    fi
+    if [ "${is_fork_pr}" = "true" ]; then
+        params+=(--push=false)
+    fi
 fi
 
 function build() (
@@ -52,7 +64,7 @@ function build() (
 
     ref_name=()
     ref_name+=(--image-label=org.opencontainers.image.base.ref.name="${reg}/${name}")
-    ref_name+=(--image-annotation=org.opencontainers.image.base.ref.name="${reg}/${name}") 
+    ref_name+=(--image-annotation=org.opencontainers.image.base.ref.name="${reg}/${name}")
 
     set -x
     KO_DOCKER_REPO="${reg}/${name}" \
