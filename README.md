@@ -2,7 +2,7 @@ Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All r
 SPDX-License-Identifier: Apache-2.0
 
 
-just a dummy change
+another dummy change
 
 # darsyncer
 
