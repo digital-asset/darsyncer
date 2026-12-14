@@ -38,7 +38,7 @@ jobs:
     # Same-repo PRs are already covered by the push trigger; only run
     # pull_request for forks to avoid duplicate runs.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
-    runs-on: 0.30usd-04cpu-015gb-beta
+    runs-on: 0.07usd-01cpu-003gb
     steps:
       - name: Checkout repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
@@ -94,7 +94,7 @@ jobs:
       id-token: write
     needs: [build]
     if: github.ref == 'refs/heads/main'
-    runs-on: 0.30usd-04cpu-015gb-beta
+    runs-on: 0.07usd-01cpu-003gb
     steps:
       - name: Checkout repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
