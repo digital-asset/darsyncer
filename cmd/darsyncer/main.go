@@ -221,9 +221,9 @@ func main() {
 				} else {
 					service.TokenSource = ts
 				}
-			} else if clientID != "" && clientSecret != "" && oauthDomain != "" && audience != "" && scope != "" {
+			} else if clientID != "" && clientSecret != "" && oauthDomain != "" && audience != "" {
 				audiences := strings.Split(audience, " ")
-				scopes := strings.Split(scope, " ")
+				scopes := strings.Fields(scope)
 				authLog = slog.GroupValue(
 					slog.String("type", "oauth"),
 					slog.String("client id", clientID),
